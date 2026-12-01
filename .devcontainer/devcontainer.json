@@ -1,0 +1,48 @@
+// Dev Container for building LineageOS (lemonades).
+// Written against the subset of the spec implemented by
+// mythreyak.open-remote-devcontainer 0.7.x (JSONC allowed, comments fine).
+// If you switch to Microsoft's Dev Containers extension or DevPod, this file
+// is still valid; only `features` and compose would be unsupported there.
+{
+    "name": "lineage-lemonades",
+
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "."
+    },
+
+    // Must exist in the image (see Dockerfile). updateRemoteUserUID defaults to
+    // true, so the extension builds a second stage that renumbers this user to
+    // your host UID/GID and chowns its home. That is what makes bind-mounted
+    // files come out owned by you rather than by a subuid.
+    "remoteUser": "builder",
+
+    "mounts": [
+        // The 400 GB+ source tree, kept off the container's overlay layer.
+        // relabel=shared is podman's shared SELinux label, same thing the
+        // extension applies to the workspace mount; it is a no-op without
+        // SELinux. Edit the source path if your tree lives elsewhere.
+        "type=bind,source=${localEnv:HOME}/android/lineage,target=/home/builder/android/lineage,relabel=shared",
+
+        // ccache (~50 GB for one device) must survive image rebuilds.
+        "type=volume,source=lineage-ccache,target=/home/builder/.ccache"
+    ],
+
+    "runArgs": [
+        "--ulimit", "nofile=65536:65536"
+    ],
+
+    // Runs once per container creation, as `builder`, inside the workspace.
+    // "Change-Id" as a known trailer avoids duplicate trailers on cherry-picks.
+    "postCreateCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=50G",
+
+    "customizations": {
+        "vscode": {
+            // Installed into the container from Open VSX.
+            "extensions": [
+                "editorconfig.editorconfig",
+                "llvm-vs-code-extensions.vscode-clangd"
+            ]
+        }
+    }
+}

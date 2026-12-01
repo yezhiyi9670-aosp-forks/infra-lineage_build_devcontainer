@@ -1,0 +1,64 @@
+# syntax=docker/dockerfile:1
+#
+# Immutable build environment for LineageOS / OnePlus 9R (lemonades).
+# Package list mirrors https://wiki.lineageos.org/devices/lemonades/build/
+#
+# Immutability contract:
+#   - everything the build needs is baked in here;
+#   - the source tree and ccache live OUTSIDE, in the mounts declared in
+#     devcontainer.json, so rebuilding this image never touches your tree.
+#
+# For reproducible builds, pin the base image to a digest:
+#   podman pull docker.io/library/ubuntu:24.04
+#   podman image inspect --format '{{.Digest}}' docker.io/library/ubuntu:24.04
+# then use  FROM docker.io/library/ubuntu:24.04@sha256:<digest>
+
+FROM docker.io/library/ubuntu:24.04
+
+ENV LANG=C.UTF-8 \
+    USE_CCACHE=1 \
+    CCACHE_EXEC=/usr/bin/ccache \
+    CCACHE_DIR=/home/builder/.ccache \
+    CCACHE_COMPRESS=true
+
+# Toolchain. `xxd` is a standalone package on 24.04; on 26.04+ swap
+# libxml2 -> libxml2-16 as the wiki instructs.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        bc bison build-essential ccache curl e2fsprogs erofs-utils file flex \
+        g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick kmod \
+        lib32readline-dev lib32z1-dev libdw-dev libelf-dev libgnutls28-dev \
+        libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+        protobuf-compiler python3 python3-protobuf python-is-python3 \
+        rsync schedtool squashfs-tools sudo unzip wget xsltproc xxd zip \
+        zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+# repo launcher (https://storage.googleapis.com/git-repo-downloads/repo).
+# Pinning this by checksum is what makes the image truly repeatable.
+RUN curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo \
+        -o /usr/local/bin/repo \
+ && chmod 0755 /usr/local/bin/repo
+
+# adb / fastboot, for extracting proprietary blobs.
+RUN wget -q https://dl.google.com/android/repository/platform-tools-latest-linux.zip \
+        -O /tmp/platform-tools.zip \
+ && unzip -q /tmp/platform-tools.zip -d /opt \
+ && rm -f /tmp/platform-tools.zip \
+ && ln -sf /opt/platform-tools/adb /usr/local/bin/adb \
+ && ln -sf /opt/platform-tools/fastboot /usr/local/bin/fastboot
+
+# Non-root build user. The name here must match "remoteUser" in
+# devcontainer.json. Its numeric UID does not matter: the extension rebuilds
+# this image with an extra stage that renumbers this user to your host UID/GID.
+RUN useradd --create-home --uid 1000 --shell /bin/bash builder \
+ && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
+ && chmod 0440 /etc/sudoers.d/builder \
+ && git lfs install --system \
+ && mkdir -p /home/builder/.ccache /home/builder/android \
+ && chown -R builder:builder /home/builder
+
+USER builder
+WORKDIR /home/builder
+
+# No ENTRYPOINT/CMD: the extension forces `bash -c '<keepalive loop>'`.
