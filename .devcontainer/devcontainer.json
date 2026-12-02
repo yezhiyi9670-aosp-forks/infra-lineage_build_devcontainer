@@ -4,7 +4,7 @@
 // If you switch to Microsoft's Dev Containers extension or DevPod, this file
 // is still valid; only `features` and compose would be unsupported there.
 {
-    "name": "lineage-lemonades",
+    "name": "lineage_build",
 
     "build": {
         "dockerfile": "Dockerfile",
@@ -18,23 +18,24 @@
     "remoteUser": "builder",
 
     "mounts": [
-        // The 400 GB+ source tree, kept off the container's overlay layer.
-        // relabel=shared is podman's shared SELinux label, same thing the
-        // extension applies to the workspace mount; it is a no-op without
-        // SELinux. Edit the source path if your tree lives elsewhere.
-        "type=bind,source=${localEnv:HOME}/android/lineage,target=/home/builder/android/lineage,relabel=shared",
-
-        // ccache (~50 GB for one device) must survive image rebuilds.
-        "type=volume,source=lineage-ccache,target=/home/builder/.ccache"
+        // Source tree
+        "type=bind,source=/run/media/yezhiyi9670/lineage_build/avium_source,target=/home/builder/android/avium_source,relabel=shared",
+        // Build output
+        "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/avium_out,target=/home/builder/android/avium_out,relabel=shared",
+        // ccache
+        "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/ccache,target=/home/builder/.ccache,relabel=shared",
+        // bashrc
+        "type=bind,source=./.bashrc,target=/home/builder/.bashrc,ro,relabel=shared"
     ],
 
     "runArgs": [
-        "--ulimit", "nofile=65536:65536"
+        "--ulimit", "nofile=65536:65536",
+        "--read-only"
     ],
 
     // Runs once per container creation, as `builder`, inside the workspace.
     // "Change-Id" as a known trailer avoids duplicate trailers on cherry-picks.
-    "postCreateCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=50G",
+    "postCreateCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=30G",
 
     "customizations": {
         "vscode": {

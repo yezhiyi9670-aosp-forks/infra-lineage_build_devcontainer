@@ -52,8 +52,8 @@ RUN wget -q https://dl.google.com/android/repository/platform-tools-latest-linux
 # devcontainer.json. Its numeric UID does not matter: the extension rebuilds
 # this image with an extra stage that renumbers this user to your host UID/GID.
 RUN useradd --create-home --uid 1000 --shell /bin/bash builder \
- && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
- && chmod 0440 /etc/sudoers.d/builder \
+ # && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
+ # && chmod 0440 /etc/sudoers.d/builder \
  && git lfs install --system \
  && mkdir -p /home/builder/.ccache /home/builder/android \
  && chown -R builder:builder /home/builder
