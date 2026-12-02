@@ -1,0 +1,32 @@
+#!/bin/sh
+# Engine wrapper for the LineageOS devcontainer.
+#
+# Why this exists: `podman build` reads proxy variables from ITS OWN process
+# environment (--http-proxy, defaulted from [containers] http_proxy = true) and
+# injects them into every RUN of every stage. The devcontainer extension adds a
+# hidden second build stage (usermod/chown, plus `apt update` on Ubuntu) whose
+# command line is fixed: build.args and build.options from devcontainer.json
+# never reach it. Normalising the variables here is the only project-scoped way
+# to cover stage 1, stage 2 and `podman run` without editing containers.conf.
+#
+# Port changes: edit the default below, or override per launch with
+#   LINEAGE_PROXY=http://host.containers.internal:1234 vscodium
+# and keep containerEnv in devcontainer.json in sync for the running container.
+#
+# Keep the ADDRESS stable across proxy-port changes: point this at a fixed host
+# port and let the proxy container's internal port float behind its -p mapping.
+# A changed proxy string changes the RUN environment, which can invalidate the
+# cached network layers; a stable string never does.
+
+set -eu
+
+proxy="${LINEAGE_PROXY:-http://host.containers.internal:10808}"
+no_proxy="${LINEAGE_NO_PROXY:-localhost,127.0.0.1,::1}"
+podman_bin="${PODMAN_BIN:-$(command -v podman)}"
+
+exec env \
+    -u ALL_PROXY -u all_proxy \
+    HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy" \
+    http_proxy="$proxy" https_proxy="$proxy" \
+    NO_PROXY="$no_proxy" no_proxy="$no_proxy" \
+    "$podman_bin" "$@"

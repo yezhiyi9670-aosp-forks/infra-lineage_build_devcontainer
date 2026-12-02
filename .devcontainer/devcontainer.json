@@ -33,6 +33,21 @@
         "--read-only"
     ],
 
+    // Runtime proxy for the container's shell (repo sync, git, apt, curl).
+    // Container config, not image content: editing this recreates the container
+    // and never rebuilds the image. The build stages are covered separately by
+    // .devcontainer/bin/podman, which the dev.containers.dockerPath setting
+    // points at; keep the address in sync with that script.
+    // Note the scheme: apt, Go and most clients reject a bare host:port.
+    "containerEnv": {
+        "HTTPS_PROXY": "http://host.containers.internal:10808",
+        "HTTP_PROXY": "http://host.containers.internal:10808",
+        "NO_PROXY": "127.0.0.1,::1,localhost",
+        "https_proxy": "http://host.containers.internal:10808",
+        "http_proxy": "http://host.containers.internal:10808",
+        "no_proxy": "127.0.0.1,::1,localhost"
+    },
+
     // Runs once per container creation, as `builder`, inside the workspace.
     // "Change-Id" as a known trailer avoids duplicate trailers on cherry-picks.
     "postCreateCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=30G",
