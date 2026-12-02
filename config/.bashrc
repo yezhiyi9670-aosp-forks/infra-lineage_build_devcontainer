@@ -2,22 +2,6 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
-# Prepare time-to-first-prompt measurement if interactive
-if [[ $- == *i* ]]; then
-    __ttfp_start_ms=$(lsclocks -o time -r -t monotonic | awk -F. '{printf "%d%03d\n", $1, substr($2,1,3)}')
-    __ttfp_finish() {
-        __ttfp_end_ms=$(lsclocks -o time -r -t monotonic | awk -F. '{printf "%d%03d\n", $1, substr($2,1,3)}')
-        echo "Time to before-first-prompt is $((__ttfp_end_ms - __ttfp_start_ms))ms.">&2
-        unset __ttfp_start_ms
-        unset __ttfp_end_ms
-        if [[ -v __ttfp_prompt_command ]]; then
-            PROMPT_COMMAND=$__ttfp_prompt_command
-            unset __ttfp_prompt_command
-        fi
-        unset -f __ttfp_finish
-    }
-fi
-
 # If not running interactively, skip built-in part
 if [[ $- == *i* ]]; then
 
@@ -281,17 +265,3 @@ set-title() {
 alias please='sudo'
 
 ## ============ / Common stuff ============
-
-# Use host proxy
-export HTTPS_PROXY=http://host.containers.internal:10808
-export HTTP_PROXY=http://host.containers.internal:10808
-export NO_PROXY=127.0.0.1,::1,localhost
-export https_proxy=http://host.containers.internal:10808
-export http_proxy=http://host.containers.internal:10808
-export no_proxy=127.0.0.1,::1,localhost
-
-# Hook time-to-first-prompt measurement if interactive
-if [[ $- == *i* ]]; then
-    __ttfp_prompt_command=$PROMPT_COMMAND
-    PROMPT_COMMAND="__ttfp_finish;$__ttfp_prompt_command"
-fi

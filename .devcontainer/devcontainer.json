@@ -37,6 +37,15 @@
     // tmpfs to noexec, hence the explicit `exec`; the editor server and clangd
     // are executed straight out of /home/builder.
     "runArgs": [
+        // Explicit on purpose. The extension only injects --userns=keep-id when
+        // it believes the engine is Podman, and it never probes: ContainerConfig
+        // defaults to ContainerEngine.none. Pointing dockerPath at the wrapper
+        // defeats that guess, which leaves the *default* rootless mapping, where
+        // the host UID becomes container root and `builder` can write nothing.
+        // keep-id maps host UID -> the same UID in the container, which matches
+        // what the stage-2 renumbering does. The extension skips its own copy
+        // when runArgs already contains a --userns flag.
+        "--userns=keep-id",
         "--ulimit", "nofile=65536:65536",
         "--read-only",
         // build scratch, repo/git temp files, ninja leftovers

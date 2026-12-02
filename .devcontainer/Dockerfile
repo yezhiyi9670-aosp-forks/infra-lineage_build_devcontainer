@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         protobuf-compiler python3 python3-protobuf python-is-python3 \
         rsync schedtool squashfs-tools sudo unzip wget xsltproc xxd zip \
         zlib1g-dev \
-        util-linux-extra nano \
+        nano \
     && rm -rf /var/lib/apt/lists/*
 
 COPY fetch_artifact.sh /tmp/fetch_artifact.sh
@@ -63,9 +63,11 @@ RUN --mount=type=cache,target=/tmp/artifact-cache,sharing=locked \
     && ln -sf /opt/platform-tools/fastboot /usr/local/bin/fastboot
 
 # Non-root build user. The name here must match "remoteUser" in
-# devcontainer.json. Its numeric UID does not matter: the extension rebuilds
-# this image with an extra stage that renumbers this user to your host UID/GID.
-RUN useradd --create-home --uid 1000 --shell /bin/bash builder \
+# devcontainer.json. The numeric UID is irrelevant: the extension rebuilds this
+# image with an extra stage that renumbers this user to your host UID/GID. 2000
+# rather than 1000 so it cannot collide with the uid-1000 user that many base
+# images ship (`vscode`, `ubuntu`, ...), which makes useradd fail outright.
+RUN useradd --create-home --uid 2000 --shell /bin/bash builder \
     # && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
     # && chmod 0440 /etc/sudoers.d/builder \
     && git lfs install --system \
