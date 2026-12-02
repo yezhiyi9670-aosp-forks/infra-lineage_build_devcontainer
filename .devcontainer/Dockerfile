@@ -64,9 +64,8 @@ RUN --mount=type=cache,target=/tmp/artifact-cache,sharing=locked \
 
 # Non-root build user. The name here must match "remoteUser" in
 # devcontainer.json. The numeric UID is irrelevant: the extension rebuilds this
-# image with an extra stage that renumbers this user to your host UID/GID. 2000
-# rather than 1000 so it cannot collide with the uid-1000 user that many base
-# images ship (`vscode`, `ubuntu`, ...), which makes useradd fail outright.
+# image with an extra stage that renumbers this user to your host UID/GID.
+# Ubuntu image already has a UID-1000, so we use 2000 here.
 RUN useradd --create-home --uid 2000 --shell /bin/bash builder \
     # && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
     # && chmod 0440 /etc/sudoers.d/builder \

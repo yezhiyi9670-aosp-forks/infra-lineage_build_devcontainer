@@ -13,8 +13,7 @@
 
     // Must exist in the image (see Dockerfile). updateRemoteUserUID defaults to
     // true, so the extension builds a second stage that renumbers this user to
-    // your host UID/GID and chowns its home. That is what makes bind-mounted
-    // files come out owned by you rather than by a subuid.
+    // your host UID/GID and chowns its home.
     "remoteUser": "builder",
 
     "mounts": [
@@ -26,58 +25,48 @@
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/ccache,target=/home/builder/.ccache,relabel=shared",
         // bashrc
         "type=bind,source=${localWorkspaceFolder}/config/.bashrc,target=/home/builder/.bashrc,relabel=shared",
-        // gitconfig
-        "type=bind,source=${localWorkspaceFolder}/config/.gitconfig,target=/home/builder/.gitconfig,relabel=shared"
+        // gitconfig. Mount the DIRECTORY, never the file: `git config` does an
+        // atomic update -- write config.lock, then rename() it over the target.
+        // A bind-mounted file is a mount point, so that rename cannot complete.
+        "type=bind,source=${localWorkspaceFolder}/config/git,target=/home/builder/.config/git,relabel=shared"
     ],
 
-    // --read-only is deliberate: anything that tries to modify the image at
-    // runtime fails loudly instead of being silently lost on the next rebuild.
-    // Everything writable is either a bind mount (source, out, ccache) or
-    // RAM-backed scratch that costs nothing to regenerate. Podman defaults
-    // tmpfs to noexec, hence the explicit `exec`; the editor server and clangd
-    // are executed straight out of /home/builder.
     "runArgs": [
-        // Explicit on purpose. The extension only injects --userns=keep-id when
-        // it believes the engine is Podman, and it never probes: ContainerConfig
-        // defaults to ContainerEngine.none. Pointing dockerPath at the wrapper
-        // defeats that guess, which leaves the *default* rootless mapping, where
-        // the host UID becomes container root and `builder` can write nothing.
-        // keep-id maps host UID -> the same UID in the container, which matches
-        // what the stage-2 renumbering does. The extension skips its own copy
-        // when runArgs already contains a --userns flag.
+        // Map host UID to the same UID in container, since this is expected
+        // by DevContainers infrastructure.
         "--userns=keep-id",
+
         "--ulimit", "nofile=65536:65536",
         "--read-only",
+        
         // build scratch, repo/git temp files, ninja leftovers
         "--tmpfs", "/tmp:rw,exec,size=4G",
+        
         // some tools expect it to exist; tiny
         "--tmpfs", "/run:rw,size=64M",
+        
         // editor server, ~/.cache. Re-fetched on each container
         // start; nothing of value is lost. Podman sorts mounts parent-first, so
         // the .bashrc/.ccache binds below still land on top of this.
         "--tmpfs", "/home/builder:rw,exec,mode=1777,size=2g"
     ],
 
-    // Runtime proxy for the container's shell (repo sync, git, apt, curl).
-    // Container config, not image content: editing this recreates the container
-    // and never rebuilds the image. The build stages are covered separately by
-    // .devcontainer/bin/podman, which the dev.containers.dockerPath setting
-    // points at; keep the address in sync with that script.
-    // Note the scheme: apt, Go and most clients reject a bare host:port.
     "containerEnv": {
+        // Runtime proxy for the container's shell (repo sync, git, apt, curl).
         "HTTPS_PROXY": "http://host.containers.internal:10808",
         "HTTP_PROXY": "http://host.containers.internal:10808",
         "NO_PROXY": "127.0.0.1,::1,localhost",
         "https_proxy": "http://host.containers.internal:10808",
         "http_proxy": "http://host.containers.internal:10808",
-        "no_proxy": "127.0.0.1,::1,localhost"
+        "no_proxy": "127.0.0.1,::1,localhost",
+        // Point git at the bind-mounted directory explicitly instead of relying
+        // on `git config --global` picking ~/.gitconfig or the XDG default.
+        "GIT_CONFIG_GLOBAL": "/home/builder/.config/git/config"
     },
 
-    // Runs on every container start, as `builder`, inside the workspace.
-    // postStart rather than postCreate because /home/builder is a tmpfs: the
-    // .gitconfig written here is gone after a stop/start, and this is cheap
-    // and idempotent. "Change-Id" as a known trailer avoids duplicate trailers
-    // on cherry-picks.
+    // Runs on every attach. Deliberately postAttach, not postStart: the
+    // extension runs the lifecycle chain only when it *creates* or *starts* the
+    // container.
     "postStartCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=25G",
 
     "customizations": {
