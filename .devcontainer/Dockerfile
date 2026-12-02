@@ -56,7 +56,7 @@ RUN wget -q https://dl.google.com/android/repository/platform-tools-latest-linux
 # Non-root build user. The name here must match "remoteUser" in
 # devcontainer.json. Its numeric UID does not matter: the extension rebuilds
 # this image with an extra stage that renumbers this user to your host UID/GID.
-RUN useradd --create-home --uid 1000 --shell /bin/bash builder \
+RUN useradd --create-home --uid 1001 --shell /bin/bash builder \
  # && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
  # && chmod 0440 /etc/sudoers.d/builder \
  && git lfs install --system \

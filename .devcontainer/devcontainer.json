@@ -25,9 +25,9 @@
         // ccache
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/ccache,target=/home/builder/.ccache,relabel=shared",
         // bashrc
-        "type=bind,source=${localWorkspaceFolder}/persist/.bashrc,target=/home/builder/.bashrc,relabel=shared",
+        "type=bind,source=${localWorkspaceFolder}/config/.bashrc,target=/home/builder/.bashrc,relabel=shared",
         // gitconfig
-        "type=bind,source=${localWorkspaceFolder}/persist/.gitconfig,target=/home/builder/.gitconfig,relabel=shared"
+        "type=bind,source=${localWorkspaceFolder}/config/.gitconfig,target=/home/builder/.gitconfig,relabel=shared"
     ],
 
     // --read-only is deliberate: anything that tries to modify the image at
