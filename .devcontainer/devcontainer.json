@@ -23,8 +23,9 @@
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/avium_out,target=/home/builder/android/avium_out,relabel=shared",
         // ccache
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/ccache,target=/home/builder/.ccache,relabel=shared",
-        // bashrc
+        // bash
         "type=bind,source=${localWorkspaceFolder}/config/.bashrc,target=/home/builder/.bashrc,relabel=shared",
+        "type=bind,source=${localWorkspaceFolder}/config/.bash_history,target=/home/builder/.bash_history,relabel=shared",
         // gitconfig. Mount the DIRECTORY, never the file: `git config` does an
         // atomic update -- write config.lock, then rename() it over the target.
         // A bind-mounted file is a mount point, so that rename cannot complete.

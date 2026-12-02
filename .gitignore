@@ -1,2 +1,3 @@
 /config/git/*
 !/config/git/.placeholder
+/config/.bash_history
