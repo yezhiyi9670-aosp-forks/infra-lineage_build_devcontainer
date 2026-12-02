@@ -21,11 +21,16 @@ ENV LANG=C.UTF-8 \
     CCACHE_DIR=/home/builder/.ccache \
     CCACHE_COMPRESS=true
 
+ENV HTTPS_PROXY= \
+    HTTP_PROXY= \
+    https_proxy= \
+    http_proxy=
+
 # Toolchain. `xxd` is a standalone package on 24.04; on 26.04+ swap
 # libxml2 -> libxml2-16 as the wiki instructs.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        bc bison build-essential ccache curl e2fsprogs erofs-utils file flex \
+        bc bison build-essential ca-certificates ccache curl e2fsprogs erofs-utils file flex \
         g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick kmod \
         lib32readline-dev lib32z1-dev libdw-dev libelf-dev libgnutls28-dev \
         libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \

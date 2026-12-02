@@ -25,12 +25,28 @@
         // ccache
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/ccache,target=/home/builder/.ccache,relabel=shared",
         // bashrc
-        "type=bind,source=./.bashrc,target=/home/builder/.bashrc,ro,relabel=shared"
+        "type=bind,source=${localWorkspaceFolder}/persist/.bashrc,target=/home/builder/.bashrc,relabel=shared",
+        // gitconfig
+        "type=bind,source=${localWorkspaceFolder}/persist/.gitconfig,target=/home/builder/.gitconfig,relabel=shared"
     ],
 
+    // --read-only is deliberate: anything that tries to modify the image at
+    // runtime fails loudly instead of being silently lost on the next rebuild.
+    // Everything writable is either a bind mount (source, out, ccache) or
+    // RAM-backed scratch that costs nothing to regenerate. Podman defaults
+    // tmpfs to noexec, hence the explicit `exec`; the editor server and clangd
+    // are executed straight out of /home/builder.
     "runArgs": [
         "--ulimit", "nofile=65536:65536",
-        "--read-only"
+        "--read-only",
+        // build scratch, repo/git temp files, ninja leftovers
+        "--tmpfs", "/tmp:rw,exec,size=4G",
+        // some tools expect it to exist; tiny
+        "--tmpfs", "/run:rw,size=64M",
+        // editor server, ~/.cache. Re-fetched on each container
+        // start; nothing of value is lost. Podman sorts mounts parent-first, so
+        // the .bashrc/.ccache binds below still land on top of this.
+        "--tmpfs", "/home/builder:rw,exec,mode=1777,size=2g"
     ],
 
     // Runtime proxy for the container's shell (repo sync, git, apt, curl).
@@ -48,9 +64,12 @@
         "no_proxy": "127.0.0.1,::1,localhost"
     },
 
-    // Runs once per container creation, as `builder`, inside the workspace.
-    // "Change-Id" as a known trailer avoids duplicate trailers on cherry-picks.
-    "postCreateCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=30G",
+    // Runs on every container start, as `builder`, inside the workspace.
+    // postStart rather than postCreate because /home/builder is a tmpfs: the
+    // .gitconfig written here is gone after a stop/start, and this is cheap
+    // and idempotent. "Change-Id" as a known trailer avoids duplicate trailers
+    // on cherry-picks.
+    "postStartCommand": "git config --global trailer.changeid.key 'Change-Id' && ccache --max-size=30G",
 
     "customizations": {
         "vscode": {
