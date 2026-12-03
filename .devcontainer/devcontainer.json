@@ -41,7 +41,7 @@
         "--read-only",
         
         // build scratch, repo/git temp files, ninja leftovers
-        "--tmpfs", "/tmp:rw,exec,size=4G",
+        "--tmpfs", "/tmp:rw,exec,size=8G",
         
         // some tools expect it to exist; tiny
         "--tmpfs", "/run:rw,size=64M",
