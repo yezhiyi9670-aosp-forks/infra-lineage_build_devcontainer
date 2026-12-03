@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         protobuf-compiler python3 python3-protobuf python-is-python3 \
         rsync schedtool squashfs-tools sudo unzip wget xsltproc xxd zip \
         zlib1g-dev \
-        nano \
+        nano less \
     && rm -rf /var/lib/apt/lists/*
 
 COPY fetch_artifact.sh /tmp/fetch_artifact.sh
