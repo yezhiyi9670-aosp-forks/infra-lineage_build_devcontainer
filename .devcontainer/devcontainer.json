@@ -29,7 +29,9 @@
         // gitconfig. Mount the DIRECTORY, never the file: `git config` does an
         // atomic update -- write config.lock, then rename() it over the target.
         // A bind-mounted file is a mount point, so that rename cannot complete.
-        "type=bind,source=${localWorkspaceFolder}/config/git,target=/home/builder/.config/git,relabel=shared"
+        "type=bind,source=${localWorkspaceFolder}/config/git,target=/home/builder/.config/git,relabel=shared",
+        // persist the vscode server install
+        "type=bind,source=${localWorkspaceFolder}/node_modules/vscode-oss-devcontainer,target=/home/builder/.vscode-oss-devcontainer,relabel=shared"
     ],
 
     "runArgs": [
