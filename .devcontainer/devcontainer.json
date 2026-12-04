@@ -30,8 +30,8 @@
         // atomic update -- write config.lock, then rename() it over the target.
         // A bind-mounted file is a mount point, so that rename cannot complete.
         "type=bind,source=${localWorkspaceFolder}/config/git,target=/home/builder/.config/git,relabel=shared",
-        // persist the vscode server install
-        "type=bind,source=${localWorkspaceFolder}/node_modules/vscode-oss-devcontainer,target=/home/builder/.vscode-oss-devcontainer,relabel=shared"
+        // to persist the vscode server install
+        "type=bind,source=${localWorkspaceFolder}/node_modules/container-home,target=/home/builder,relabel=shared"
     ],
 
     "runArgs": [
@@ -48,10 +48,11 @@
         // some tools expect it to exist; tiny
         "--tmpfs", "/run:rw,size=64M",
         
-        // editor server, ~/.cache. Re-fetched on each container
-        // start; nothing of value is lost. Podman sorts mounts parent-first, so
-        // the .bashrc/.ccache binds below still land on top of this.
-        "--tmpfs", "/home/builder:rw,exec,mode=1777,size=2g"
+        // ~/.cache
+        "--tmpfs", "/home/builder/.cache:rw,exec,mode=1777,size=2g",
+
+        // ~/.local
+        "--tmpfs", "/home/builder/.local:rw,exec,mode=1777,size=2g"
     ],
 
     "containerEnv": {
