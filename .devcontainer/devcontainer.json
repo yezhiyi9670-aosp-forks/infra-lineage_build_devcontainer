@@ -52,7 +52,10 @@
         "--tmpfs", "/home/builder/.cache:rw,exec,mode=1777,size=2g",
 
         // ~/.local
-        "--tmpfs", "/home/builder/.local:rw,exec,mode=1777,size=2g"
+        "--tmpfs", "/home/builder/.local:rw,exec,mode=1777,size=2g",
+
+        // throttling to avoid lagging host
+        "--cpus", "10"
     ],
 
     "containerEnv": {
