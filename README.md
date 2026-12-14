@@ -10,3 +10,5 @@ Expected to be used with IDEs that support the DevContainer convention. For exam
 You may need to change the paths of the source tree, the build output directory and the ccache directory in the [DevContainer configuration](./.devcontainer/devcontainer.json). You may also want to change the resource limits and HTTP(S) proxy URLs there.
 
 Additionally, the DevContainer config file expects Podman rootless as container engine. If you use regular Docker, you may need to edit it to make things work.
+
+The configuration uses bind mounts for all persistent stuff, for example the source tree and the build outputs. Bind mounts effectively exposes files or directories on the host to the container. If you use WSL2 (or Docker/Podman Desktop for Windows, which uses WSL2 under the hood), beware that if the host-side directories are on Windows filesystem, in-container operations on them will be unbearably slow. They have to reside in WSL2-native filesystems and be referenced via the `\\wsl$\` UNC paths.
