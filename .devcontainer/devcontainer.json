@@ -18,7 +18,7 @@
 
     "mounts": [
         // Source tree
-        "type=bind,source=/run/media/yezhiyi9670/lineage_build/avium_source,target=/home/builder/android/avium_source,relabel=shared",
+        "type=bind,source=/run/media/${localEnv:USER}/lineage_build/avium_source,target=/home/builder/android/avium_source,relabel=shared",
         // Build output
         "type=bind,source=${localEnv:HOME}/TrashCant/lineage_build/avium_out,target=/home/builder/android/avium_out,relabel=shared",
         // ccache
